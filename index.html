@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Link Profil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --accent: #a855f7;
+            --accent-glow: rgba(168, 85, 247, 0.5);
+            --card-bg: rgba(12, 12, 16, 0.65);
+            --card-blur: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050507;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Egyedi görgetősáv a szerkesztő panelhez */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Háttér konténer */
+        #bg-media-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 30%, #171226 0%, #050507 80%);
+        }
+
+        #bg-image, #bg-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.3s ease, transform 0.5s ease;
+        }
+
+        #bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background: rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+        }
+
+        /* Részecske vászon */
+        #particle-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Belépő képernyő (Click to enter) */
+        #enter-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(4, 4, 6, 0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.7s;
+        }
+
+        #enter-overlay.hidden-overlay {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .enter-pulse {
+            animation: pulseText 2.2s infinite ease-in-out;
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 0.55; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); text-shadow: 0 0 20px var(--accent-glow); }
+        }
+
+        /* Fő Glassmorphism Kártya */
+        .profile-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(var(--card-blur));
+            -webkit-backdrop-filter: blur(var(--card-blur));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 35px -10px var(--accent-glow);
+            transition: transform 0.2s ease-out, box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        /* Avatar izzás */
+        .avatar-glow {
+            box-shadow: 0 0 25px var(--accent-glow);
+            border: 2px solid var(--accent);
+        }
+
+        /* Név effektek */
+        .name-glow {
+            text-shadow: 0 0 12px var(--accent-glow), 0 0 28px var(--accent-glow);
+        }
+
+        .name-glitch {
+            position: relative;
+            animation: glitchSkew 3s infinite linear alternate-reverse;
+        }
+        .name-glitch::before,
+        .name-glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .name-glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff0055;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitchAnim 2.5s infinite linear alternate-reverse;
+        }
+        .name-glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #00f0ff;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitchAnim2 2s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitchAnim {
+            0% { clip: rect(12px, 9999px, 34px, 0); }
+            25% { clip: rect(45px, 9999px, 12px, 0); }
+            50% { clip: rect(8px, 9999px, 48px, 0); }
+            75% { clip: rect(30px, 9999px, 18px, 0); }
+            100% { clip: rect(22px, 9999px, 39px, 0); }
+        }
+        @keyframes glitchAnim2 {
+            0% { clip: rect(38px, 9999px, 14px, 0); }
+            25% { clip: rect(10px, 9999px, 42px, 0); }
+            50% { clip: rect(28px, 9999px, 19px, 0); }
+            75% { clip: rect(5px, 9999px, 35px, 0); }
+            100% { clip: rect(41px, 9999px, 25px, 0); }
+        }
+        @keyframes glitchSkew {
+            0% { transform: skew(0deg); }
+            92% { transform: skew(0deg); }
+            94% { transform: skew(3deg); }
+            96% { transform: skew(-3deg); }
+            98% { transform: skew(1deg); }
+            100% { transform: skew(0deg); }
+        }
+
+        /* Írógép kurzor */
+        .typewriter-cursor::after {
+            content: '|';
+            animation: blink 0.9s infinite;
+            color: var(--accent);
+            margin-left: 2px;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* Közösségi ikonok hover */
+        .social-btn {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .social-btn:hover {
+            transform: translateY(-4px) scale(1.08);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent);
+            box-shadow: 0 8px 20px -4px var(--accent-glow);
+            color: #ffffff;
+        }
+
+        /* Badge tooltip */
+        .badge-item {
+            position: relative;
+        }
+        .badge-tooltip {
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%) translateY(4px);
+            background: rgba(10, 10, 14, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 20;
+        }
+        .badge-item:hover .badge-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Range slider testreszabás */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            height: 4px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+
+        /* Toast értesítés */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .vol-pill {
+  min-width: 40px;
+}
+
+.vol-slider-wrap {
+  width: 0;
+  opacity: 0;
+  margin-right: 0;
+}
+
+.vol-pill:hover .vol-slider-wrap {
+  width: 112px;
+  opacity: 1;
+  margin-right: 10px;
+}
+
+.vol-range {
+  -webkit-appearance: none;
+  width: 72px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  outline: none;
+}
+
+.vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+}
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-500/30 selection:text-white">
+    
+
+    <!-- Háttér média (Kép / Videó / Gradiens) -->
+    <div id="bg-media-container">
+        <img id="bg-image" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop" alt="Háttér" class="w-full h-full object-cover">
+        <video id="bg-video" class="hidden w-full h-full object-cover" loop muted playsinline></video>
+    </div>
+    <div id="bg-overlay"></div>
+
+    <!-- Részecske effektek vászna -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Belépő képernyő (Click to enter) -->
+    <div id="enter-overlay" onclick="enterSite()">
+        <div class="text-center px-6">
+            <p id="enter-text-display" class="font-mono text-lg sm:text-xl tracking-widest text-white/90 enter-pulse">
+                [ kattints a belépéshez... ]
+            </p>
+            <p class="text-xs text-white/40 mt-3 font-mono">hang és vizuális effektek engedélyezése</p>
+        </div>
+    </div>
+
+    <!-- Felső vezérlőgombok (Hangerő gyorskapcsoló + Szerkesztő panel nyitása) -->
+    <div class="fixed top-4 right-4 z-30 flex items-center gap-2.5">
+        <!-- Gyors némítás gomb -->
+     <!-- Hangerőszabályzó kapszula (Hoverre balra nyílik) -->
+<div class="vol-pill group h-10 rounded-full bg-black/50 hover:bg-black/80 backdrop-blur-md border border-white/10 flex flex-row-reverse items-center px-3 transition-all duration-300 shadow-lg overflow-hidden">
+    <button id="quick-mute-btn" type="button" title="Némítás / Hang be"
+        class="w-4 h-4 flex items-center justify-center text-white/80 hover:text-white transition-colors shrink-0">
+        <i id="quick-mute-icon" class="fa-solid fa-volume-high text-sm"></i>
+    </button>
+    <div class="vol-slider-wrap flex items-center gap-2 overflow-hidden transition-all duration-300">
+        <input type="range" id="top-vol-slider" min="0" max="100" value="50" class="vol-range cursor-pointer">
+        <span id="top-vol-text" class="text-[11px] font-mono text-white/80 w-8 text-right">50%</span>
+    </div>
+</div>
+
+        <!-- Szerkesztő / Testreszabás gomb -->
+        <button id="open-editor-btn" onclick="toggleEditor(true)" title="Oldal testreszabása és feltöltés"
+            class="px-3.5 h-10 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/15 hover:border-purple-400/50 flex items-center gap-2 text-xs font-medium text-white/90 hover:text-white transition-all shadow-lg group">
+            <i class="fa-solid fa-gear text-sm group-hover:rotate-90 transition-transform duration-300" style="color: var(--accent)"></i>
+            <span class="hidden sm:inline">Testreszabás</span>
+        </button>
+    </div>
+
+    <!-- Fő tartalom (Középre igazított Profil Kártya) -->
+    <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6">
+        <div id="profile-card" class="profile-card w-full max-w-[440px] rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center relative overflow-hidden">
+            
+            <!-- Finom felső fénycsík -->
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-[2px] opacity-80 rounded-full" style="background: linear-gradient(90deg, transparent, var(--accent), transparent);"></div>
+
+            <!-- Profilkép -->
+            <div class="relative mb-4 group">
+                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden avatar-glow bg-zinc-900 flex items-center justify-center">
+                    <img id="display-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=600&auto=format&fit=crop" 
+                         onerror="this.src='https://placehold.co/300x300/18181b/a855f7?text=Avatar'"
+                         alt="Profilkép" class="w-full h-full object-cover">
+                </div>
+                <!-- Online státusz pötty -->
+                <span id="display-status-dot" class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-[3px] border-[#0c0c10] shadow-md" title="Elérhető"></span>
+            </div>
+
+            <!-- Felhasználónév + Jelvények -->
+            <div class="flex flex-col items-center gap-1.5 mb-2">
+                <h1 id="display-username" data-text="kryxi" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white name-glow">
+                    kryxi
+                </h1>
+                
+                <!-- Jelvények (Badges) konténer -->
+                <div id="display-badges" class="flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.07]">
+                    <!-- JS tölti fel -->
+                </div>
+            </div>
+
+            <!-- Lokáció / Rövid meta infó -->
+            <div id="display-location-wrap" class="flex items-center justify-center gap-1.5 text-xs text-white/50 font-mono mb-3">
+                <i class="fa-solid fa-location-dot text-[11px]" style="color: var(--accent)"></i>
+                <span id="display-location">Budapest, HU</span>
+            </div>
+
+            <!-- Bio / Bemutatkozás -->
+            <p id="display-bio" class="text-sm text-white/80 leading-relaxed max-w-[340px] mb-5 font-normal">
+                digital creator • developer • midnight aesthetics ✦
+            </p>
+
+            <!-- Discord / Egyedi Státusz Kártya -->
+            <div id="discord-card" class="w-full rounded-2xl bg-black/40 border border-white/[0.07] p-3 mb-5 flex items-center gap-3 text-left transition-all hover:border-white/15">
+                <div class="relative shrink-0">
+                    <img id="display-discord-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop"
+                         onerror="this.src='https://placehold.co/100x100/18181b/a855f7?text=DC'"
+                         alt="Discord Avatar" class="w-11 h-11 rounded-xl object-cover bg-zinc-800">
+                    <span id="discord-badge-dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[#0e0e13]"></span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                        <span id="display-discord-name" class="text-xs font-semibold text-white truncate">kryxi#0001</span>
+                        <span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono">RPC</span>
+                    </div>
+                    <p id="display-discord-status" class="text-xs text-white/60 truncate mt-0.5">
+                        Éppen kódot ír & zenét hallgat...
+                    </p>
+                </div>
+                <i class="fa-brands fa-discord text-indigo-400/80 text-lg shrink-0 pr-1"></i>
+            </div>
+
+            <!-- Közösségi Média Ikonok -->
+            <div id="display-socials" class="flex flex-wrap items-center justify-center gap-2.5 mb-6 w-full">
+                <!-- JS tölti fel -->
+            </div>
+
+            <!-- Beépített Mini Zenelejátszó -->
+            <div id="music-player-box" class="w-full rounded-2xl bg-black/45 border border-white/[0.08] p-3.5 mb-4 flex flex-col gap-2.5">
+                <div class="flex items-center gap-3">
+                    <!-- Borítókép -->
+                    <div class="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-zinc-900 border border-white/10 group">
+                        <img id="display-music-cover" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop"
+                             onerror="this.src='https://placehold.co/150x150/18181b/a855f7?text=♪'"
+                             alt="Borító" class="w-full h-full object-cover">
+                        <div id="music-equalizer" class="hidden absolute inset-0 bg-black/40 flex items-center justify-center gap-0.5">
+                            <span class="w-1 h-3 bg-white animate-pulse rounded-full"></span>
+                            <span class="w-1 h-5 bg-white animate-bounce rounded-full"></span>
+                            <span class="w-1 h-2.5 bg-white animate-pulse rounded-full"></span>
+                        </div>
+                    </div>
+
+                    <!-- Szám címe és előadó -->
+                    <div class="min-w-0 flex-1 text-left">
+                        <p id="display-music-title" class="text-xs sm:text-sm font-semibold text-white truncate">Midnight Synthwave</p>
+                        <p id="display-music-artist" class="text-[11px] text-white/55 truncate">Ambient Synth (Beépített minta)</p>
+                    </div>
+
+                    <!-- Play / Pause gomb -->
+                    <button id="player-play-btn" onclick="togglePlayPause()"
+                        class="w-9 h-9 rounded-full flex items-center justify-center text-white transition-transform active:scale-90 shrink-0 shadow-md"
+                        style="background: var(--accent);">
+                        <i id="player-play-icon" class="fa-solid fa-play text-xs ml-0.5"></i>
+                    </button>
+                </div>
+
+               <!-- Folyamatjelző -->
+<div class="flex items-center gap-2.5 text-[10px] font-mono text-white/50">
+    <span id="music-current-time">0:00</span>
+    <input id="music-progress" type="range" min="0" max="100" value="0" class="flex-1 h-1" oninput="seekAudio(this.value)">
+    <span id="music-duration">∞</span>
+</div> <!-- <--- Ez zárja le a folyamatjelző sort -->
+</div> <!-- <--- Ez pedig magát a zenelejátszó kártyát -->
+                    
+
+            <!-- Lábléc: Megtekintések számláló -->
+            <div class="w-full flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] font-mono text-white/45">
+                <div class="flex items-center gap-1.5" title="Profil megtekintések">
+                    <i class="fa-solid fa-eye text-xs" style="color: var(--accent)"></i>
+                    <span id="display-views">1,337</span>
+                </div>
+                <div class="flex items-center gap-1 text-white/35">
+                    <span>uid</span>
+                    <span id="display-uid" class="text-white/60">#0001</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rejtett HTML5 Audio elem -->
+    <audio id="bg-audio" loop crossorigin="anonymous"></audio>
+
+    <!-- ===================================================================== -->
+    <!-- TESTRESZABÁS / SZERKESZTŐ PANEL (SLIDE-OVER DRAWER)                   -->
+    <!-- ===================================================================== -->
+    <div id="editor-backdrop" onclick="toggleEditor(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+
+    <aside id="editor-panel" class="fixed top-0 right-0 h-full w-full sm:w-[440px] bg-[#0b0b0f]/95 backdrop-blur-xl border-l border-white/10 z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col shadow-2xl">
+        
+        <!-- Panel Fejléc -->
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-purple-500/20 border border-purple-500/30">
+                    <i class="fa-solid fa-sliders text-purple-400 text-sm"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-white">Profil Szerkesztő</h2>
+                    <p class="text-[11px] text-white/50">Valós idejű testreszabás és export</p>
+                </div>
+            </div>
+            <button onclick="toggleEditor(false)" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Fülek (Tabs) -->
+        <div class="grid grid-cols-4 border-b border-white/10 bg-black/30 text-[11px] font-medium">
+            <button onclick="switchTab('profile')" id="tab-btn-profile" class="tab-btn py-3 text-center border-b-2 border-purple-500 text-white bg-white/[0.03]">
+                <i class="fa-solid fa-user block mb-1 text-xs"></i>Profil
+            </button>
+            <button onclick="switchTab('media')" id="tab-btn-media" class="tab-btn py-3 text-center border-b-2 border-transparent text-white/50 hover:text-white">
+                <i class="fa-solid fa-photo-film block mb-1 text-xs"></i>Média
+            </button>
+            <button onclick="switchTab('socials')" id="tab-btn-socials" class="tab-btn py-3 text-center border-b-2 border-transparent text-white/50 hover:text-white">
+                <i class="fa-solid fa-link block mb-1 text-xs"></i>Linkek
+            </button>
+            <button onclick="switchTab('style')" id="tab-btn-style" class="tab-btn py-3 text-center border-b-2 border-transparent text-white/50 hover:text-white">
+                <i class="fa-solid fa-wand-magic-sparkles block mb-1 text-xs"></i>Stílus
+            </button>
+        </div>
+
+        <!-- Görgethető Tartalom -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+
+            <!-- 1. FÜL: PROFIL ADATOK -->
+            <div id="tab-profile" class="tab-content space-y-4">
+                <div>
+                    <label class="block text-white/70 font-medium mb-1.5">Felhasználónév</label>
+                    <input type="text" id="inp-username" oninput="updateConfig('username', this.value)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-white/70 font-medium mb-1.5">Lokáció</label>
+                        <input type="text" id="inp-location" oninput="updateConfig('location', this.value)"
+                            class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-white/70 font-medium mb-1.5">UID / Megtekintések</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="inp-uid" oninput="updateConfig('uid', this.value)" placeholder="#0001"
+                                class="w-1/2 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                            <input type="number" id="inp-views" oninput="updateConfig('views', this.value)"
+                                class="w-1/2 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-white/70 font-medium mb-1.5">Bemutatkozás (Bio)</label>
+                    <textarea id="inp-bio" rows="2" oninput="updateConfig('bio', this.value)"
+                        class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500 resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-white/70 font-medium mb-1.5">Belépő képernyő szövege</label>
+                    <input type="text" id="inp-enterText" oninput="updateConfig('enterText', this.value)"
+                        class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                </div>
+
+                <!-- Jelvények (Badges) kiválasztása -->
+                <div class="pt-2 border-t border-white/10">
+                    <label class="block text-white/70 font-medium mb-2">Jelvények (Badges)</label>
+                    <div id="badges-selector" class="grid grid-cols-2 gap-2">
+                        <!-- JS generálja -->
+                    </div>
+                </div>
+
+                <!-- Discord / Státusz kártya beállítások -->
+                <div class="pt-3 border-t border-white/10 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-white/80 font-semibold">Discord / Státusz kártya</label>
+                        <input type="checkbox" id="inp-showDiscord" onchange="updateConfig('showDiscord', this.checked)" class="accent-purple-500 w-4 h-4 rounded">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <input type="text" id="inp-discordName" placeholder="Discord név" oninput="updateConfig('discordName', this.value)"
+                            class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                        <select id="inp-statusColor" onchange="updateConfig('statusColor', this.value)"
+                            class="px-3 py-2 rounded-xl bg-[#16161d] border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                            <option value="online">🟢 Online</option>
+                            <option value="idle">🌙 tétlen (Idle)</option>
+                            <option value="dnd">⛔ Ne zavarj (DND)</option>
+                            <option value="offline">⚫ Offline</option>
+                        </select>
+                    </div>
+                    <input type="text" id="inp-discordStatus" placeholder="Egyedi státusz szöveg..." oninput="updateConfig('discordStatus', this.value)"
+                        class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                </div>
+            </div>
+
+            <!-- 2. FÜL: MÉDIA FELTÖLTÉS (Kép, Háttér, Zene) -->
+            <div id="tab-media" class="tab-content hidden space-y-4">
+                <!-- Profilkép -->
+                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-white">Profilkép (Avatar)</span>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-medium transition">
+                            <i class="fa-solid fa-upload mr-1"></i>Feltöltés
+                            <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'avatar')">
+                        </label>
+                    </div>
+                    <input type="text" id="inp-avatarUrl" placeholder="Vagy illessz be kép URL-t..." oninput="updateConfig('avatarUrl', this.value)"
+                        class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white/80 text-[11px]">
+                </div>
+
+                <!-- Háttérkép vagy Videó -->
+                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-white">Háttér (Kép / GIF / MP4)</span>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-medium transition">
+                            <i class="fa-solid fa-upload mr-1"></i>Feltöltés
+                            <input type="file" accept="image/*,video/mp4,video/webm" class="hidden" onchange="handleFileUpload(event, 'background')">
+                        </label>
+                    </div>
+                    <input type="text" id="inp-bgUrl" placeholder="Vagy háttér kép/videó URL..." oninput="updateConfig('bgUrl', this.value)"
+                        class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white/80 text-[11px]">
+                    
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <div class="flex justify-between text-[11px] text-white/60 mb-1">
+                                <span>Háttér elmosás</span>
+                                <span id="val-bgBlur">0px</span>
+                            </div>
+                            <input type="range" id="inp-bgBlur" min="0" max="20" value="0" class="w-full" oninput="updateConfig('bgBlur', this.value)">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] text-white/60 mb-1">
+                                <span>Sötétítés</span>
+                                <span id="val-bgDarkness">55%</span>
+                            </div>
+                            <input type="range" id="inp-bgDarkness" min="0" max="90" value="55" class="w-full" oninput="updateConfig('bgDarkness', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Háttérzene (MP3 / Audio) -->
+                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-white">Háttérzene (MP3 / WAV)</span>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-medium transition">
+                            <i class="fa-solid fa-music mr-1"></i>MP3 Feltöltés
+                            <input type="file" accept="audio/*" class="hidden" onchange="handleFileUpload(event, 'audio')">
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="inp-musicTitle" placeholder="Zene címe" oninput="updateConfig('musicTitle', this.value)"
+                            class="px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white">
+                        <input type="text" id="inp-musicArtist" placeholder="Előadó neve" oninput="updateConfig('musicArtist', this.value)"
+                            class="px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white">
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-white/60 text-[11px]">Borítókép feltöltése:</span>
+                        <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] transition">
+                            <i class="fa-solid fa-image mr-1"></i>Borító választás
+                            <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event, 'musicCover')">
+                        </label>
+                    </div>
+                    <button onclick="resetToSynthMusic()" class="w-full py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white text-[11px] transition">
+                        Visszaállítás beépített ambient szintetizátorra
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. FÜL: KÖZÖSSÉGI MÉDIA LINKEK -->
+            <div id="tab-socials" class="tab-content hidden space-y-4">
+                <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                    <h3 class="font-semibold text-white">Új link hozzáadása</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <select id="new-social-platform" class="col-span-1 px-2.5 py-2 rounded-xl bg-[#16161d] border border-white/10 text-white focus:outline-none">
+                            <option value="discord">Discord</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="tiktok">TikTok</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="spotify">Spotify</option>
+                            <option value="github">GitHub</option>
+                            <option value="steam">Steam</option>
+                            <option value="twitter">X / Twitter</option>
+                            <option value="twitch">Twitch</option>
+                            <option value="soundcloud">SoundCloud</option>
+                            <option value="telegram">Telegram</option>
+                            <option value="globe">Weboldal</option>
+                        </select>
+                        <input type="text" id="new-social-url" placeholder="https://..." class="col-span-2 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                    <button onclick="addSocialLink()" class="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Link hozzáadása
+                    </button>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-white/80">Jelenlegi linkek</h3>
+                    <div id="editor-socials-list" class="space-y-2">
+                        <!-- JS tölti fel -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. FÜL: STÍLUS & EFFEKTEK -->
+            <div id="tab-style" class="tab-content hidden space-y-4">
+                <div>
+                    <label class="block text-white/70 font-medium mb-2">Akcentus szín (Izzás & Ikonok)</label>
+                    <div class="flex items-center gap-3">
+                        <input type="color" id="inp-accentColor" oninput="updateConfig('accentColor', this.value)"
+                            class="w-10 h-10 rounded-xl bg-transparent border-0 cursor-pointer">
+                        <div class="flex gap-2">
+                            <button onclick="updateConfig('accentColor', '#a855f7')" class="w-7 h-7 rounded-full bg-[#a855f7] border border-white/20"></button>
+                            <button onclick="updateConfig('accentColor', '#ec4899')" class="w-7 h-7 rounded-full bg-[#ec4899] border border-white/20"></button>
+                            <button onclick="updateConfig('accentColor', '#06b6d4')" class="w-7 h-7 rounded-full bg-[#06b6d4] border border-white/20"></button>
+                            <button onclick="updateConfig('accentColor', '#10b981')" class="w-7 h-7 rounded-full bg-[#10b981] border border-white/20"></button>
+                            <button onclick="updateConfig('accentColor', '#ef4444')" class="w-7 h-7 rounded-full bg-[#ef4444] border border-white/20"></button>
+                            <button onclick="updateConfig('accentColor', '#ffffff')" class="w-7 h-7 rounded-full bg-[#ffffff] border border-white/20"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-white/70 font-medium mb-1.5">Felhasználónév effekt</label>
+                    <select id="inp-nameEffect" onchange="updateConfig('nameEffect', this.value)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#16161d] border border-white/10 text-white focus:outline-none">
+                        <option value="glow">Neon Izzás (Glow)</option>
+                        <option value="typewriter">Írógép effekt (Typewriter)</option>
+                        <option value="glitch">Cyberpunk Glitch</option>
+                        <option value="none">Egyszerű (Nincs effekt)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-white/70 font-medium mb-1.5">Háttér részecske effekt</label>
+                    <select id="inp-particleEffect" onchange="updateConfig('particleEffect', this.value)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#16161d] border border-white/10 text-white focus:outline-none">
+                        <option value="snow">❄️ Hulló hó / Részecskék</option>
+                        <option value="stars">✨ Lebegő csillagok</option>
+                        <option value="matrix">💻 Mátrix digitális eső</option>
+                        <option value="none">🚫 Kikapcsolva</option>
+                    </select>
+                </div>
+
+                <div class="space-y-3 pt-2 border-t border-white/10">
+                    <div>
+                        <div class="flex justify-between text-white/70 mb-1">
+                            <span>Kártya átlátszatlansága</span>
+                            <span id="val-cardOpacity">65%</span>
+                        </div>
+                        <input type="range" id="inp-cardOpacity" min="15" max="95" value="65" class="w-full" oninput="updateConfig('cardOpacity', this.value)">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-white/70 mb-1">
+                            <span>Kártya elmosás (Glass Blur)</span>
+                            <span id="val-cardBlur">16px</span>
+                        </div>
+                        <input type="range" id="inp-cardBlur" min="0" max="32" value="16" class="w-full" oninput="updateConfig('cardBlur', this.value)">
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-white/80">3D Döntés effekt (Tilt hover)</span>
+                        <input type="checkbox" id="inp-tiltEffect" checked onchange="updateConfig('tiltEffect', this.checked)" class="accent-purple-500 w-4 h-4 rounded">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Panel Lábléc: Mentés és Kész HTML Exportálása -->
+        <div class="p-4 border-t border-white/10 bg-black/40 space-y-2.5">
+            <button onclick="exportStandaloneHTML()"
+                class="w-full py-3 px-4 rounded-xl font-bold text-xs text-white shadow-lg transition-all flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98]"
+                style="background: linear-gradient(135deg, var(--accent), #6366f1);">
+                <i class="fa-solid fa-download"></i>
+                <span>Exportálás kész HTML-ként (Feltöltéshez)</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="saveToLocalStorage(true)" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[11px] font-medium transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-floppy-disk"></i> Mentés böngészőbe
+                </button>
+                <button onclick="resetAllDefaults()" class="py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px] font-medium transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> Alaphelyzet
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Toast értesítések helye -->
+    <div id="toast-container"></div>
+
+    <script>
+        /* ==========================================================================
+           1. ALAPÉRTELMEZETT KONFIGURÁCIÓ ÉS JELVÉNYEK
+           ========================================================================== */
+        const AVAILABLE_BADGES = [
+            { id: 'verified', label: 'Hitelesített', icon: 'fa-solid fa-circle-check', color: '#38bdf8' },
+            { id: 'developer', label: 'Fejlesztő', icon: 'fa-solid fa-code', color: '#a855f7' },
+            { id: 'premium', label: 'Prémium', icon: 'fa-solid fa-gem', color: '#ec4899' },
+            { id: 'vip', label: 'VIP Tag', icon: 'fa-solid fa-crown', color: '#facc15' },
+            { id: 'og', label: 'Korai Tag (OG)', icon: 'fa-solid fa-fire', color: '#fb923c' },
+            { id: 'music', label: 'Zenei Producer', icon: 'fa-solid fa-headphones', color: '#34d399' }
+        ];
+
+        const PLATFORM_ICONS = {
+            discord: { name: 'Discord', icon: 'fa-brands fa-discord' },
+            instagram: { name: 'Instagram', icon: 'fa-brands fa-instagram' },
+            tiktok: { name: 'TikTok', icon: 'fa-brands fa-tiktok' },
+            youtube: { name: 'YouTube', icon: 'fa-brands fa-youtube' },
+            spotify: { name: 'Spotify', icon: 'fa-brands fa-spotify' },
+            github: { name: 'GitHub', icon: 'fa-brands fa-github' },
+            steam: { name: 'Steam', icon: 'fa-brands fa-steam' },
+            twitter: { name: 'X / Twitter', icon: 'fa-brands fa-x-twitter' },
+            twitch: { name: 'Twitch', icon: 'fa-brands fa-twitch' },
+            soundcloud: { name: 'SoundCloud', icon: 'fa-brands fa-soundcloud' },
+            telegram: { name: 'Telegram', icon: 'fa-brands fa-telegram' },
+            globe: { name: 'Weboldal', icon: 'fa-solid fa-globe' }
+        };
+
+        const DEFAULT_CONFIG = {
+            username: 'kryxi',
+            bio: 'digital creator • developer • midnight aesthetics ✦',
+            location: 'Budapest, HU',
+            uid: '#0001',
+            views: 1337,
+            enterText: '[ kattints a belépéshez... ]',
+            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=600&auto=format&fit=crop',
+            bgUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop',
+            bgIsVideo: false,
+            bgBlur: 0,
+            bgDarkness: 55,
+            musicUrl: '', // Üres esetén beépített Web Audio API ambient szintetizátor szól
+            musicTitle: 'Midnight Synthwave',
+            musicArtist: 'Ambient Synth (Beépített minta)',
+            musicCover: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop',
+            showDiscord: true,
+            discordName: 'kryxi#0001',
+            discordStatus: 'Éppen kódot ír & zenét hallgat...',
+            statusColor: 'online',
+            badges: ['verified', 'developer', 'premium'],
+            socials: [
+                { platform: 'discord', url: 'https://discord.com' },
+                { platform: 'instagram', url: 'https://instagram.com' },
+                { platform: 'tiktok', url: 'https://tiktok.com' },
+                { platform: 'spotify', url: 'https://spotify.com' },
+                { platform: 'github', url: 'https://github.com' }
+            ],
+            accentColor: '#a855f7',
+            nameEffect: 'glow',
+            particleEffect: 'snow',
+            cardOpacity: 65,
+            cardBlur: 16,
+            tiltEffect: true
+        };
+
+        // Beágyazott konfiguráció (exportált HTML esetén ez felülíródik a mentett adatokkal)
+        window.__EXPORTED_CONFIG__ = null;
+
+        let config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        let typewriterInterval = null;
+
+        /* ==========================================================================
+           2. BEÉPÍTETT AMBIENT SZINTETIZÁTOR (HA NINCS MP3 FELTÖLTVE)
+           ========================================================================== */
+        let audioCtx = null;
+        let synthGain = null;
+        let synthInterval = null;
+        let isPlaying = false;
+        let usingCustomAudio = false;
+
+        function initSynth() {
+            if (audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            synthGain = audioCtx.createGain();
+            synthGain.gain.value = parseFloat(document.getElementById('music-volume').value) * 0.25;
+            synthGain.connect(audioCtx.destination);
+        }
+
+        function startSynthLoop() {
+            initSynth();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (synthInterval) clearInterval(synthInterval);
+
+            // Lágy, sötét ambient akkordok (Dm9 - Bbmaj7 - Gm9 - Am7)
+            const chords = [
+                [146.83, 174.61, 220.00, 261.63, 329.63],
+                [116.54, 174.61, 220.00, 261.63, 293.66],
+                [98.00,  146.83, 196.00, 233.08, 293.66],
+                [110.00, 164.81, 196.00, 246.94, 293.66]
+            ];
+            let step = 0;
+
+            const playChord = () => {
+                if (!isPlaying || usingCustomAudio) return;
+                const notes = chords[step % chords.length];
+                const now = audioCtx.currentTime;
+
+                notes.forEach((freq) => {
+                    const osc = audioCtx.createOscillator();
+                    const noteGain = audioCtx.createGain();
+                    const filter = audioCtx.createBiquadFilter();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(550, now);
+
+                    noteGain.gain.setValueAtTime(0.001, now);
+                    noteGain.gain.exponentialRampToValueAtTime(0.18, now + 1.2);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, now + 4.2);
+
+                    osc.connect(filter);
+                    filter.connect(noteGain);
+                    noteGain.connect(synthGain);
+
+                    osc.start(now);
+                    osc.stop(now + 4.3);
+                });
+                step++;
+            };
+
+            playChord();
+            synthInterval = setInterval(playChord, 4000);
+        }
+
+        function stopSynthLoop() {
+            if (synthInterval) {
+                clearInterval(synthInterval);
+                synthInterval = null;
+            }
+        }
+
+        /* ==========================================================================
+           3. BELÉPÉS ÉS ZENELEJÁTSZÓ VEZÉRLÉS
+           ========================================================================== */
+        function enterSite() {
+            const overlay = document.getElementById('enter-overlay');
+            overlay.classList.add('hidden-overlay');
+            
+            // Videó háttér indítása ha van
+            const bgVideo = document.getElementById('bg-video');
+            if (config.bgIsVideo && bgVideo.src) {
+                bgVideo.play().catch(() => {});
+            }
+
+            // Zene elindítása
+            if (!isPlaying) {
+                togglePlayPause();
+            }
+        }
+
+        function togglePlayPause() {
+            const audioEl = document.getElementById('bg-audio');
+            usingCustomAudio = Boolean(config.musicUrl && config.musicUrl.trim() !== '');
+
+            if (isPlaying) {
+                isPlaying = false;
+                audioEl.pause();
+                stopSynthLoop();
+            } else {
+                isPlaying = true;
+                if (usingCustomAudio) {
+                    stopSynthLoop();
+                    audioEl.play().catch(err => {
+                        console.warn('Audio lejátszási hiba:', err);
+                        showToast('Kattints a lejátszás gombra a hang indításához');
+                        isPlaying = false;
+                    });
+                } else {
+                    audioEl.pause();
+                    startSynthLoop();
+                }
+            }
+            updatePlayerUI();
+        }
+
+        function updatePlayerUI() {
+            const playIcon = document.getElementById('player-play-icon');
+            const muteIcon = document.getElementById('quick-mute-icon');
+            const eq = document.getElementById('music-equalizer');
+
+            if (isPlaying) {
+                playIcon.className = 'fa-solid fa-pause text-xs';
+                muteIcon.className = 'fa-solid fa-volume-high text-sm';
+                eq.classList.remove('hidden');
+            } else {
+                playIcon.className = 'fa-solid fa-play text-xs ml-0.5';
+                muteIcon.className = 'fa-solid fa-volume-xmark text-sm text-white/50';
+                eq.classList.add('hidden');
+            }
+        }
+
+        function setVolume(val) {
+            const audioEl = document.getElementById('bg-audio');
+            audioEl.volume = val;
+            if (synthGain && audioCtx) {
+                synthGain.gain.setValueAtTime(val * 0.25, audioCtx.currentTime);
+            }
+        }
+
+        function seekAudio(val) {
+            const audioEl = document.getElementById('bg-audio');
+            if (usingCustomAudio && audioEl.duration) {
+                audioEl.currentTime = (val / 100) * audioEl.duration;
+            }
+        }
+
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // Audio folyamatjelző frissítése
+        const bgAudioEl = document.getElementById('bg-audio');
+        bgAudioEl.addEventListener('timeupdate', () => {
+            if (!usingCustomAudio) return;
+            const prog = document.getElementById('music-progress');
+            const cur = document.getElementById('music-current-time');
+            const dur = document.getElementById('music-duration');
+
+            cur.textContent = formatTime(bgAudioEl.currentTime);
+            dur.textContent = formatTime(bgAudioEl.duration);
+            if (bgAudioEl.duration) {
+                prog.value = (bgAudioEl.currentTime / bgAudioEl.duration) * 100;
+            }
+        });
+
+        /* ==========================================================================
+           4. FELÜLET RENDERELÉS (LIVE PREVIEW FRISSÍTÉSE)
+           ========================================================================== */
+        function hexToRgba(hex, alpha) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.substring(0, 2), 16) || 168;
+            const g = parseInt(clean.substring(2, 4), 16) || 85;
+            const b = parseInt(clean.substring(4, 6), 16) || 247;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function applyConfigToUI() {
+            // CSS változók (Akcentus szín, Kártya átlátszóság és elmosás)
+            document.documentElement.style.setProperty('--accent', config.accentColor);
+            document.documentElement.style.setProperty('--accent-glow', hexToRgba(config.accentColor, 0.5));
+            document.documentElement.style.setProperty('--card-bg', `rgba(12, 12, 16, ${config.cardOpacity / 100})`);
+            document.documentElement.style.setProperty('--card-blur', `${config.cardBlur}px`);
+
+            // Belépő szöveg és oldal címe
+            document.title = `${config.username} | Bio`;
+            document.getElementById('enter-text-display').textContent = config.enterText;
+
+            // Profil adatok
+            document.getElementById('display-avatar').src = config.avatarUrl;
+            document.getElementById('display-discord-avatar').src = config.avatarUrl;
+            document.getElementById('display-bio').textContent = config.bio;
+            document.getElementById('display-location').textContent = config.location;
+            document.getElementById('display-location-wrap').style.display = config.location ? 'flex' : 'none';
+            document.getElementById('display-uid').textContent = config.uid;
+            document.getElementById('display-views').textContent = Number(config.views || 0).toLocaleString('hu-HU');
+
+            // Felhasználónév és Név Effekt
+            const nameEl = document.getElementById('display-username');
+            nameEl.setAttribute('data-text', config.username);
+            nameEl.className = 'text-2xl sm:text-3xl font-extrabold tracking-tight text-white';
+            if (typewriterInterval) {
+                clearInterval(typewriterInterval);
+                typewriterInterval = null;
+            }
+
+            if (config.nameEffect === 'glow') {
+                nameEl.classList.add('name-glow');
+                nameEl.textContent = config.username;
+            } else if (config.nameEffect === 'glitch') {
+                nameEl.classList.add('name-glitch', 'name-glow');
+                nameEl.textContent = config.username;
+            } else if (config.nameEffect === 'typewriter') {
+                nameEl.classList.add('typewriter-cursor', 'name-glow');
+                let idx = 0;
+                let deleting = false;
+                nameEl.textContent = config.username;
+                typewriterInterval = setInterval(() => {
+                    const txt = config.username || 'user';
+                    if (!deleting) {
+                        idx++;
+                        nameEl.textContent = txt.slice(0, idx);
+                        if (idx >= txt.length) {
+                            setTimeout(() => { deleting = true; }, 1400);
+                        }
+                    } else {
+                        idx--;
+                        nameEl.textContent = txt.slice(0, Math.max(1, idx));
+                        if (idx <= 1) {
+                            deleting = false;
+                        }
+                    }
+                }, 160);
+            } else {
+                nameEl.textContent = config.username;
+            }
+
+            // Jelvények (Badges)
+            const badgesContainer = document.getElementById('display-badges');
+            badgesContainer.innerHTML = '';
+            if (config.badges && config.badges.length > 0) {
+                badgesContainer.style.display = 'flex';
+                config.badges.forEach(badgeId => {
+                    const b = AVAILABLE_BADGES.find(item => item.id === badgeId);
+                    if (!b) return;
+                    const span = document.createElement('span');
+                    span.className = 'badge-item cursor-pointer text-xs sm:text-sm transition-transform hover:scale-125';
+                    span.style.color = b.color;
+                    span.innerHTML = `
+                        <i class="${b.icon}" style="filter: drop-shadow(0 0 6px ${b.color}88)"></i>
+                        <span class="badge-tooltip">${b.label}</span>
+                    `;
+                    badgesContainer.appendChild(span);
+                });
+            } else {
+                badgesContainer.style.display = 'none';
+            }
+
+            // Discord Státusz Kártya
+            const dcCard = document.getElementById('discord-card');
+            dcCard.style.display = config.showDiscord ? 'flex' : 'none';
+            document.getElementById('display-discord-name').textContent = config.discordName;
+            document.getElementById('display-discord-status').textContent = config.discordStatus;
+
+            const statusColors = {
+                online: '#10b981',
+                idle: '#f59e0b',
+                dnd: '#ef4444',
+                offline: '#6b7280'
+            };
+            const dotCol = statusColors[config.statusColor] || '#10b981';
+            document.getElementById('display-status-dot').style.backgroundColor = dotCol;
+            document.getElementById('discord-badge-dot').style.backgroundColor = dotCol;
+
+            // Közösségi média ikonok
+            const socialsContainer = document.getElementById('display-socials');
+            socialsContainer.innerHTML = '';
+            config.socials.forEach(item => {
+                const meta = PLATFORM_ICONS[item.platform] || PLATFORM_ICONS.globe;
+                const a = document.createElement('a');
+                a.href = item.url || '#';
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.title = meta.name;
+                a.className = 'social-btn w-11 h-11 rounded-2xl flex items-center justify-center text-white/85 text-lg';
+                a.innerHTML = `<i class="${meta.icon}"></i>`;
+                socialsContainer.appendChild(a);
+            });
+
+            // Háttérkép / Videó és Blur / Sötétítés
+            const bgImg = document.getElementById('bg-image');
+            const bgVid = document.getElementById('bg-video');
+            const bgOverlay = document.getElementById('bg-overlay');
+
+            if (config.bgIsVideo) {
+                bgImg.classList.add('hidden');
+                bgVid.classList.remove('hidden');
+                if (bgVid.src !== config.bgUrl) {
+                    bgVid.src = config.bgUrl;
+                    bgVid.play().catch(() => {});
+                }
+                bgVid.style.filter = `blur(${config.bgBlur}px)`;
+            } else {
+                bgVid.classList.add('hidden');
+                bgVid.pause();
+                bgImg.classList.remove('hidden');
+                bgImg.src = config.bgUrl;
+                bgImg.style.filter = `blur(${config.bgBlur}px)`;
+            }
+            bgOverlay.style.background = `rgba(0, 0, 0, ${config.bgDarkness / 100})`;
+
+            // Zenelejátszó adatok
+            document.getElementById('display-music-title').textContent = config.musicTitle;
+            document.getElementById('display-music-artist').textContent = config.musicArtist;
+            document.getElementById('display-music-cover').src = config.musicCover;
+
+            const audioEl = document.getElementById('bg-audio');
+            if (config.musicUrl && config.musicUrl !== audioEl.getAttribute('data-loaded-src')) {
+                audioEl.src = config.musicUrl;
+                audioEl.setAttribute('data-loaded-src', config.musicUrl);
+                usingCustomAudio = true;
+                if (isPlaying) {
+                    stopSynthLoop();
+                    audioEl.play().catch(() => {});
+                }
+            } else if (!config.musicUrl) {
+                usingCustomAudio = false;
+                document.getElementById('music-duration').textContent = '∞';
+                document.getElementById('music-current-time').textContent = 'LIVE';
+                document.getElementById('music-progress').value = 50;
+            }
+        }
+
+        /* ==========================================================================
+           5. SZERKESZTŐ PANEL KEZELÉSE ÉS FÁJLFELTÖLTÉS
+           ========================================================================== */
+        function toggleEditor(open) {
+            const panel = document.getElementById('editor-panel');
+            const backdrop = document.getElementById('editor-backdrop');
+            if (open) {
+                syncEditorInputs();
+                panel.classList.remove('translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                panel.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-purple-500', 'text-white', 'bg-white/[0.03]');
+                btn.classList.add('border-transparent', 'text-white/50');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('border-purple-500', 'text-white', 'bg-white/[0.03]');
+            activeBtn.classList.remove('border-transparent', 'text-white/50');
+        }
+
+        function syncEditorInputs() {
+            document.getElementById('inp-username').value = config.username;
+            document.getElementById('inp-location').value = config.location;
+            document.getElementById('inp-uid').value = config.uid;
+            document.getElementById('inp-views').value = config.views;
+            document.getElementById('inp-bio').value = config.bio;
+            document.getElementById('inp-enterText').value = config.enterText;
+            document.getElementById('inp-showDiscord').checked = config.showDiscord;
+            document.getElementById('inp-discordName').value = config.discordName;
+            document.getElementById('inp-statusColor').value = config.statusColor;
+            document.getElementById('inp-discordStatus').value = config.discordStatus;
+
+            document.getElementById('inp-avatarUrl').value = config.avatarUrl.startsWith('data:') ? '(Feltöltött helyi fájl)' : config.avatarUrl;
+            document.getElementById('inp-bgUrl').value = config.bgUrl.startsWith('data:') ? '(Feltöltött helyi fájl)' : config.bgUrl;
+            document.getElementById('inp-bgBlur').value = config.bgBlur;
+            document.getElementById('val-bgBlur').textContent = `${config.bgBlur}px`;
+            document.getElementById('inp-bgDarkness').value = config.bgDarkness;
+            document.getElementById('val-bgDarkness').textContent = `${config.bgDarkness}%`;
+
+            document.getElementById('inp-musicTitle').value = config.musicTitle;
+            document.getElementById('inp-musicArtist').value = config.musicArtist;
+
+            document.getElementById('inp-accentColor').value = config.accentColor;
+            document.getElementById('inp-nameEffect').value = config.nameEffect;
+            document.getElementById('inp-particleEffect').value = config.particleEffect;
+            document.getElementById('inp-cardOpacity').value = config.cardOpacity;
+            document.getElementById('val-cardOpacity').textContent = `${config.cardOpacity}%`;
+            document.getElementById('inp-cardBlur').value = config.cardBlur;
+            document.getElementById('val-cardBlur').textContent = `${config.cardBlur}px`;
+            document.getElementById('inp-tiltEffect').checked = config.tiltEffect;
+
+            renderBadgesSelector();
+            renderEditorSocialsList();
+        }
+
+        function updateConfig(key, value) {
+            if (key === 'bgBlur') {
+                value = Number(value);
+                document.getElementById('val-bgBlur').textContent = `${value}px`;
+            } else if (key === 'bgDarkness') {
+                value = Number(value);
+                document.getElementById('val-bgDarkness').textContent = `${value}%`;
+            } else if (key === 'cardOpacity') {
+                value = Number(value);
+                document.getElementById('val-cardOpacity').textContent = `${value}%`;
+            } else if (key === 'cardBlur') {
+                value = Number(value);
+                document.getElementById('val-cardBlur').textContent = `${value}px`;
+            } else if (key === 'bgUrl') {
+                if (value.startsWith('(Feltöltött')) return;
+                config.bgIsVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(value);
+            } else if (key === 'avatarUrl') {
+                if (value.startsWith('(Feltöltött')) return;
+            }
+
+            config[key] = value;
+            applyConfigToUI();
+            if (key === 'particleEffect') initParticles();
+        }
+
+        function renderBadgesSelector() {
+            const container = document.getElementById('badges-selector');
+            container.innerHTML = '';
+            AVAILABLE_BADGES.forEach(b => {
+                const active = config.badges.includes(b.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    if (config.badges.includes(b.id)) {
+                        config.badges = config.badges.filter(id => id !== b.id);
+                    } else {
+                        config.badges.push(b.id);
+                    }
+                    renderBadgesSelector();
+                    applyConfigToUI();
+                };
+                btn.className = `flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition ${
+                    active 
+                    ? 'bg-purple-500/20 border-purple-500/60 text-white' 
+                    : 'bg-white/[0.03] border-white/10 text-white/60 hover:text-white'
+                }`;
+                btn.innerHTML = `
+                    <i class="${b.icon}" style="color: ${b.color}"></i>
+                    <span class="truncate text-[11px] font-medium">${b.label}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderEditorSocialsList() {
+            const list = document.getElementById('editor-socials-list');
+            list.innerHTML = '';
+            config.socials.forEach((s, index) => {
+                const meta = PLATFORM_ICONS[s.platform] || PLATFORM_ICONS.globe;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.04] border border-white/10';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <i class="${meta.icon} text-purple-400 text-sm w-5 text-center"></i>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-white text-[11px]">${meta.name}</p>
+                            <p class="text-white/50 text-[10px] truncate">${s.url}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeSocialLink(${index})" class="w-7 h-7 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-trash text-[11px]"></i>
+                    </button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addSocialLink() {
+            const platform = document.getElementById('new-social-platform').value;
+            let url = document.getElementById('new-social-url').value.trim();
+            if (!url) {
+                showToast('Add meg a link URL címét!');
+                return;
+            }
+            if (!/^https?:\/\//i.test(url)) {
+                url = 'https://' + url;
+            }
+            config.socials.push({ platform, url });
+            document.getElementById('new-social-url').value = '';
+            renderEditorSocialsList();
+            applyConfigToUI();
+            showToast('Link sikeresen hozzáadva!');
+        }
+
+        function removeSocialLink(idx) {
+            config.socials.splice(idx, 1);
+            renderEditorSocialsList();
+            applyConfigToUI();
+        }
+
+        // Helyi fájlok feltöltése (Profilkép, Háttér, Zene, Borító)
+        function handleFileUpload(event, targetType) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const maxMB = 15;
+            if (file.size > maxMB * 1024 * 1024) {
+                showToast(`Figyelem: A fájl nagyobb mint ${maxMB}MB, a böngésző mentése korlátozott lehet, de az HTML export működni fog!`);
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                if (targetType === 'avatar') {
+                    config.avatarUrl = dataUrl;
+                    document.getElementById('inp-avatarUrl').value = '(Feltöltött helyi kép)';
+                } else if (targetType === 'background') {
+                    config.bgUrl = dataUrl;
+                    config.bgIsVideo = file.type.startsWith('video/');
+                    document.getElementById('inp-bgUrl').value = '(Feltöltött helyi média)';
+                } else if (targetType === 'audio') {
+                    config.musicUrl = dataUrl;
+                    const cleanName = file.name.replace(/\.[^/.]+$/, '');
+                    config.musicTitle = cleanName;
+                    config.musicArtist = 'Feltöltött zene';
+                    document.getElementById('inp-musicTitle').value = config.musicTitle;
+                    document.getElementById('inp-musicArtist').value = config.musicArtist;
+                    
+                    const audioEl = document.getElementById('bg-audio');
+                    audioEl.src = dataUrl;
+                    audioEl.setAttribute('data-loaded-src', dataUrl);
+                    usingCustomAudio = true;
+                    if (!isPlaying) {
+                        togglePlayPause();
+                    } else {
+                        stopSynthLoop();
+                        audioEl.play().catch(() => {});
+                    }
+                } else if (targetType === 'musicCover') {
+                    config.musicCover = dataUrl;
+                }
+
+                applyConfigToUI();
+                showToast('Fájl sikeresen betöltve!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetToSynthMusic() {
+            config.musicUrl = '';
+            config.musicTitle = 'Midnight Synthwave';
+            config.musicArtist = 'Ambient Synth (Beépített minta)';
+            document.getElementById('inp-musicTitle').value = config.musicTitle;
+            document.getElementById('inp-musicArtist').value = config.musicArtist;
+            
+            const audioEl = document.getElementById('bg-audio');
+            audioEl.pause();
+            audioEl.removeAttribute('src');
+            audioEl.removeAttribute('data-loaded-src');
+            usingCustomAudio = false;
+
+            if (isPlaying) startSynthLoop();
+            applyConfigToUI();
+            showToast('Visszaállítva a beépített ambient hangra');
+        }
+
+        /* ==========================================================================
+           6. MENTÉS LOCALSTORAGE-BE ÉS ÖNÁLLÓ HTML FÁJL EXPORTÁLÁSA
+           ========================================================================== */
+        function saveToLocalStorage(notify = false) {
+            try {
+                localStorage.setItem('guns_style_bio_config_v1', JSON.stringify(config));
+                if (notify) showToast('Beállítások elmentve a böngészőbe!');
+            } catch (err) {
+                showToast('Túl nagy fájl a böngésző gyorsítótárához! Használd az HTML exportálást.');
+            }
+        }
+
+        function loadSavedConfig() {
+            if (window.__EXPORTED_CONFIG__) {
+                config = Object.assign({}, DEFAULT_CONFIG, window.__EXPORTED_CONFIG__);
+                return;
+            }
+            try {
+                const saved = localStorage.getItem('guns_style_bio_config_v1');
+                if (saved) {
+                    config = Object.assign({}, DEFAULT_CONFIG, JSON.parse(saved));
+                }
+            } catch (e) {
+                console.warn('Nem sikerült betölteni a mentett adatokat:', e);
+            }
+        }
+
+        function resetAllDefaults() {
+            localStorage.removeItem('guns_style_bio_config_v1');
+            config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+            syncEditorInputs();
+            applyConfigToUI();
+            initParticles();
+            showToast('Alapértelmezett beállítások visszaállítva!');
+        }
+
+        function exportStandaloneHTML() {
+            // Az aktuális HTML forráskód klónozása és a config beágyazása
+            const docClone = document.documentElement.cloneNode(true);
+            
+            // Szerkesztő panel bezárása a klónban
+            const panel = docClone.querySelector('#editor-panel');
+            if (panel) panel.classList.add('translate-x-full');
+            const backdrop = docClone.querySelector('#editor-backdrop');
+            if (backdrop) backdrop.classList.add('hidden');
+            
+            // Belépő overlay visszaállítása láthatóra
+            const overlay = docClone.querySelector('#enter-overlay');
+            if (overlay) overlay.classList.remove('hidden-overlay');
+
+            let htmlString = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const serializedConfig = JSON.stringify(config).replace(/<\/script>/gi, '<\\/script>');
+            htmlString = htmlString.replace(
+                'window.__EXPORTED_CONFIG__ = null;',
+                `window.__EXPORTED_CONFIG__ = ${serializedConfig};`
+            );
+
+            const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(config.username || 'bio').toLowerCase().replace(/[^a-z0-9_-]/g, '')}-index.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Kész HTML fájl letöltve! Bárhová feltöltheted.');
+        }
+
+        /* ==========================================================================
+           7. 3D KÁRTYA DÖNTÉS (TILT) ÉS RÉSZECSKE HÁTTÉR EFFEKTEK
+           ========================================================================== */
+        const cardEl = document.getElementById('profile-card');
+        document.addEventListener('mousemove', (e) => {
+            if (!config.tiltEffect || window.innerWidth < 640) {
+                cardEl.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+                return;
+            }
+            const rect = cardEl.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+            const rotateX = (-y / (rect.height / 2)) * 5;
+            const rotateY = (x / (rect.width / 2)) * 5;
+            cardEl.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+        });
+
+        document.addEventListener('mouseleave', () => {
+            cardEl.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+        });
+
+        // Részecske rendszer (Hó / Csillagok / Mátrix)
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let matrixDrops = [];
+        let particleAnimId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (config.particleEffect === 'matrix') {
+                const columns = Math.floor(canvas.width / 18);
+                matrixDrops = Array(columns).fill(1);
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initParticles() {
+            resizeCanvas();
+            if (particleAnimId) cancelAnimationFrame(particleAnimId);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (config.particleEffect === 'none') return;
+
+            particles = [];
+            const count = config.particleEffect === 'snow' ? 75 : 55;
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2.5 + 0.8,
+                    speedY: Math.random() * 1.2 + 0.3,
+                    speedX: (Math.random() - 0.5) * 0.6,
+                    alpha: Math.random() * 0.6 + 0.2
+                });
+            }
+
+            if (config.particleEffect === 'matrix') {
+                const columns = Math.floor(canvas.width / 18);
+                matrixDrops = Array(columns).fill(1).map(() => Math.floor(Math.random() * -40));
+            }
+
+            animateParticles();
+        }
+
+        function animateParticles() {
+            if (config.particleEffect === 'none') return;
+
+            if (config.particleEffect === 'matrix') {
+                ctx.fillStyle = 'rgba(5, 5, 7, 0.08)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = config.accentColor;
+                ctx.font = '14px JetBrains Mono, monospace';
+
+                const chars = '01アイウエオカキクケコサシスセソタチツテト';
+                for (let i = 0; i < matrixDrops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * 18, matrixDrops[i] * 18);
+                    if (matrixDrops[i] * 18 > canvas.height && Math.random() > 0.975) {
+                        matrixDrops[i] = 0;
+                    }
+                    matrixDrops[i]++;
+                }
+            } else {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = config.particleEffect === 'stars'
+                        ? hexToRgba(config.accentColor, p.alpha)
+                        : `rgba(255, 255, 255, ${p.alpha})`;
+                    ctx.fill();
+
+                    if (config.particleEffect === 'snow') {
+                        p.y += p.speedY;
+                        p.x += p.speedX;
+                        if (p.y > canvas.height) {
+                            p.y = -5;
+                            p.x = Math.random() * canvas.width;
+                        }
+                    } else if (config.particleEffect === 'stars') {
+                        p.y -= p.speedY * 0.4;
+                        p.alpha += (Math.random() - 0.5) * 0.03;
+                        p.alpha = Math.max(0.15, Math.min(0.85, p.alpha));
+                        if (p.y < -5) {
+                            p.y = canvas.height + 5;
+                            p.x = Math.random() * canvas.width;
+                        }
+                    }
+                });
+            }
+
+            particleAnimId = requestAnimationFrame(animateParticles);
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'px-4 py-2.5 rounded-xl bg-[#14141b]/95 border border-purple-500/40 text-white text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300';
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Inicializálás az oldal betöltésekor
+        window.onload = function() {
+            loadSavedConfig();
+            applyConfigToUI();
+            initParticles();
+        };
+        const topVolSlider = document.getElementById('top-vol-slider');
+const topVolText = document.getElementById('top-vol-text');
+const quickMuteBtn = document.getElementById('quick-mute-btn');
+const quickMuteIcon = document.getElementById('quick-mute-icon');
+let savedVol = 50;
+
+function applyGlobalVolume(val) {
+  const num = parseInt(val, 10);
+  topVolSlider.value = num;
+  topVolText.textContent = num + '%';
+
+  // FontAwesome ikon frissítése
+  if (quickMuteIcon) {
+    quickMuteIcon.className = num === 0
+      ? 'fa-solid fa-volume-xmark text-sm'
+      : num < 50
+        ? 'fa-solid fa-volume-low text-sm'
+        : 'fa-solid fa-volume-high text-sm';
+  }
+
+  // Hangfájl (<audio>) hangerő állítása
+  const audioEl = document.querySelector('audio');
+  if (audioEl) {
+    audioEl.volume = num / 100;
+    audioEl.muted = (num === 0);
+  }
+
+  // Ha az oldalon van beépített setVolume függvény vagy kártyás csúszka, azt is szinkronizálja
+  if (typeof setVolume === 'function') {
+    setVolume(num);
+  }
+  const cardSlider = document.getElementById('volume-slider') || document.querySelector('#music-player input[type="range"]');
+  if (cardSlider && cardSlider !== topVolSlider) {
+    cardSlider.value = num;
+    cardSlider.dispatchEvent(new Event('input'));
+  }
+}
+
+topVolSlider.addEventListener('input', (e) => {
+  const val = parseInt(e.target.value, 10);
+  if (val > 0) savedVol = val;
+  applyGlobalVolume(val);
+});
+
+quickMuteBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const current = parseInt(topVolSlider.value, 10);
+  if (current > 0) {
+    savedVol = current;
+    applyGlobalVolume(0);
+  } else {
+    applyGlobalVolume(savedVol || 50);
+  }
+});
+    </script>
+</body>
+</html>
